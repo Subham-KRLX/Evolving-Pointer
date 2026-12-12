@@ -1,6 +1,6 @@
 import { edges } from "./body.js";
 import { STAGES, growthFor, grownIn, stageAt, stageProgress } from "./evolution.js";
-import { breathe, burn, createFire, drawFire, splatter } from "./fire.js";
+import { breathe, burn, createFire, drawFire, puff, scorch } from "./fire.js";
 import { createInterface } from "./interface.js";
 import { createWhiskers, drawHead, headFrame, moveWhiskers, toScreen } from "./head.js";
 import { paintPaper } from "./ink.js";
@@ -35,7 +35,7 @@ const head = { x: -SPACING * SEGMENTS, y: window.innerHeight / 2, vx: 0, vy: 0 }
 const spine = createSpine(SEGMENTS, SPACING, head.x, head.y);
 const whiskers = createWhiskers(head.x, head.y);
 const legs = createLegs(LEG_INDEXES);
-const dragon = { travelled: 0, growth: 0, time: 0, flap: 0, effort: 0, bank: 0, heading: 0, drying: 0, breathing: false, lastInput: -Infinity };
+const dragon = { travelled: 0, growth: 0, time: 0, flap: 0, effort: 0, bank: 0, heading: 0, drying: 0, breathing: false, breath: 0, lastInput: -Infinity };
 const fire = createFire();
 const colors = {
   paper: "#ece4d2",
@@ -48,7 +48,10 @@ const colors = {
   fibreLight: "rgba(255, 255, 255, 0.22)",
   fibreDark: "rgba(90, 70, 50, 0.07)",
   edge: "rgba(70, 50, 30, 0.24)",
-  fire: ["#f2734a", "#d23f24", "#a32a18"],
+  // White-hot core, yellow, orange, deep red.
+  fire: ["#fff4d6", "#ffc247", "#f2632a", "#b8261a"],
+  fireLightRGB: "255, 150, 60",
+  scorchRGB: "128, 62, 22",
 };
 
 // ?stage=drake starts the dragon at that stage, which helps when showing it to someone.
@@ -136,13 +139,18 @@ function update(dt) {
     const frame = headFrame(spine);
     const mouth = toScreen(frame, 44 * size.headSize, 0);
     const speed = Math.hypot(head.vx, head.vy);
-    breathe(fire, mouth.x, mouth.y, frame.angle, Math.ceil(90 * dt), 300 + speed * 0.4 + 120 * dragon.growth);
+    // The breath builds up over a moment instead of starting at full blast.
+    dragon.breath = Math.min(1, dragon.breath + dt * 4);
+    const power = (300 + speed * 0.4 + 140 * dragon.growth) * (0.55 + 0.45 * dragon.breath);
+    breathe(fire, mouth.x, mouth.y, frame.angle, Math.round(420 * dt * dragon.breath) || 1, power, Math.random, head);
+  } else {
+    dragon.breath = 0;
   }
   burn(fire, dt);
 
   dry(dt);
   stain(washContext, spine, outline, colors);
-  splatter(washContext, fire, colors);
+  scorch(washContext, fire, colors);
 }
 
 function draw() {
@@ -160,7 +168,12 @@ function draw() {
     wing: { phase: dragon.flap, effort: dragon.effort, bank: dragon.bank },
   });
   drawHead(context, headFrame(spine), whiskers, colors, size.headSize, size.growth);
-  drawFire(context, fire, colors);
+  let mouth = null;
+  if (dragon.breathing) {
+    const frame = headFrame(spine);
+    mouth = { ...toScreen(frame, 44 * size.headSize, 0), strength: dragon.breath * (0.7 + 0.3 * size.growth) };
+  }
+  drawFire(context, fire, colors, mouth);
 }
 
 function tick(time) {
@@ -197,6 +210,11 @@ window.addEventListener("pointermove", (event) => {
   ui.moveCursor(event.clientX, event.clientY);
 });
 function setBreathing(breathing) {
+  if (dragon.breathing && !breathing) {
+    const frame = headFrame(spine);
+    const mouth = toScreen(frame, 44 * proportions().headSize, 0);
+    puff(fire, mouth.x, mouth.y, frame.angle, 10);
+  }
   dragon.breathing = breathing;
   ui.setBreathing(breathing);
 }

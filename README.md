@@ -14,7 +14,7 @@ An ink dragon, painted in code. It follows your pointer, grows the longer you le
 - **It is painted, not drawn.** The body is a brush stroke with rough edges, dry-brush streaks and crescent scales.
 - **Its wings are built like a real dragon's.** An arm and four curved finger bones hold a torn membrane that joins the body along its side. The bones end in talons, with a hooked claw at each wrist. The wings beat harder the faster it flies, glide when it is slow, and the inner wing tucks in on a turn. A soft shadow falls on the paper below.
 - **It paints the paper.** Wherever it flies it leaves diluted ink that slowly dries away, so every visit ends as a different picture.
-- **It breathes fire.** Hold the mouse button, or a finger, to breathe vermilion fire. Some of it lands on the paper as drops of red ink.
+- **It breathes fire.** Hold the mouse button, or a finger, and a jet of fire pours from its mouth: white-hot at the lips, cooling through yellow and orange to deep red, throwing sparks and lighting up the paper. Where it burns out it leaves faint scorch marks, and a puff of smoke when it stops.
 - **It never stands still.** Leave it alone for a few seconds and it flies on its own.
 
 ## Controls
@@ -69,7 +69,7 @@ src/head.js         Head, antlers, eyes and whiskers
 src/wings.js        Wing bones and the wingbeat
 src/painter.js      Body, wings, mane, tail and legs in ink
 src/ink.js          Noise, brush strokes and the paper texture
-src/fire.js         Fire particles and ink splatter
+src/fire.js         Flames, sparks, smoke and scorch marks
 src/interface.js    Stage meter, readouts and the intro counter
 tests/              Unit tests
 ```
