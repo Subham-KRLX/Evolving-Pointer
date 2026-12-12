@@ -1,7 +1,10 @@
+import { edges, mix } from "./body.js";
 import { createSpine, follow, steer } from "./spine.js";
 
 const SEGMENTS = 64;
 const SPACING = 9;
+const MAX_WIDTH = 22;
+const COLORS = { back: "#d9c7a3", tail: "#7a2e1d", belly: "#f3e7cf", ridge: "#1b1a17", background: "#0e0d0c" };
 const FLIGHT = { maxSpeed: 900, acceleration: 3.2, slowRadius: 260, orbit: 420 };
 // A long pause between frames (a hidden tab, a slow phone) must not throw the dragon across the screen.
 const MAX_STEP = 1 / 20;
@@ -32,16 +35,86 @@ function update(dt) {
   follow(spine, SPACING);
 }
 
-function draw() {
-  context.clearRect(0, 0, view.width, view.height);
-  context.beginPath();
-  context.moveTo(spine[0].x, spine[0].y);
-  for (const point of spine) context.lineTo(point.x, point.y);
-  context.strokeStyle = "#1b1a17";
-  context.lineWidth = 3;
+function drawBody(outline) {
+  const last = outline.length - 1;
+  for (let index = last; index > 0; index -= 1) {
+    const front = outline[index - 1];
+    const back = outline[index];
+    context.beginPath();
+    context.moveTo(front.left.x, front.left.y);
+    context.lineTo(back.left.x, back.left.y);
+    context.lineTo(back.right.x, back.right.y);
+    context.lineTo(front.right.x, front.right.y);
+    context.closePath();
+    const color = mix(COLORS.back, COLORS.tail, index / last);
+    context.fillStyle = color;
+    context.strokeStyle = color;
+    context.lineWidth = 1;
+    context.fill();
+    context.stroke();
+  }
+}
+
+function drawScales(outline) {
+  // Belly plates run along one side, scales cross the back like chevrons.
   context.lineCap = "round";
-  context.lineJoin = "round";
-  context.stroke();
+  for (let index = 3; index < outline.length - 2; index += 2) {
+    const side = outline[index];
+    const point = spine[index];
+    const fade = 1 - index / outline.length;
+    context.strokeStyle = `rgba(14, 13, 12, ${0.35 * fade})`;
+    context.lineWidth = 1.2;
+    context.beginPath();
+    context.moveTo(side.left.x, side.left.y);
+    context.quadraticCurveTo(
+      point.x + (spine[index - 1].x - point.x) * 1.6,
+      point.y + (spine[index - 1].y - point.y) * 1.6,
+      side.right.x,
+      side.right.y
+    );
+    context.stroke();
+    context.fillStyle = `rgba(243, 231, 207, ${0.5 * fade})`;
+    context.beginPath();
+    context.arc(
+      point.x - side.nx * side.width * 0.55,
+      point.y - side.ny * side.width * 0.55,
+      side.width * 0.28,
+      0,
+      Math.PI * 2
+    );
+    context.fill();
+  }
+}
+
+function drawRidge(outline) {
+  context.fillStyle = COLORS.ridge;
+  for (let index = 4; index < outline.length - 4; index += 3) {
+    const side = outline[index];
+    const ahead = spine[index - 1];
+    const point = spine[index];
+    const spike = side.width * 0.8;
+    context.beginPath();
+    context.moveTo(side.left.x, side.left.y);
+    context.lineTo(
+      side.left.x + side.nx * spike + (ahead.x - point.x) * 0.6,
+      side.left.y + side.ny * spike + (ahead.y - point.y) * 0.6
+    );
+    context.lineTo(
+      point.x + side.nx * side.width * 0.6 + (ahead.x - point.x) * 1.4,
+      point.y + side.ny * side.width * 0.6 + (ahead.y - point.y) * 1.4
+    );
+    context.closePath();
+    context.fill();
+  }
+}
+
+function draw() {
+  context.fillStyle = COLORS.background;
+  context.fillRect(0, 0, view.width, view.height);
+  const outline = edges(spine, MAX_WIDTH);
+  drawRidge(outline);
+  drawBody(outline);
+  drawScales(outline);
 }
 
 function tick(time) {
