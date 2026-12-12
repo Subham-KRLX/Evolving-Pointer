@@ -1,10 +1,22 @@
 import { edges, mix } from "./body.js";
+import { createWhiskers, drawHead, headFrame, moveWhiskers } from "./head.js";
 import { createSpine, follow, steer } from "./spine.js";
 
 const SEGMENTS = 64;
 const SPACING = 9;
 const MAX_WIDTH = 22;
-const COLORS = { back: "#d9c7a3", tail: "#7a2e1d", belly: "#f3e7cf", ridge: "#1b1a17", background: "#0e0d0c" };
+const COLORS = {
+  back: "#d9c7a3",
+  tail: "#7a2e1d",
+  belly: "#f3e7cf",
+  ridge: "#1b1a17",
+  shade: "#6b5a42",
+  horn: "#f3e7cf",
+  eye: "#ffb547",
+  pupil: "#140c05",
+  whisker: "#d9c7a3",
+  background: "#0e0d0c",
+};
 const FLIGHT = { maxSpeed: 900, acceleration: 3.2, slowRadius: 260, orbit: 420 };
 // A long pause between frames (a hidden tab, a slow phone) must not throw the dragon across the screen.
 const MAX_STEP = 1 / 20;
@@ -15,6 +27,7 @@ const view = { width: 0, height: 0 };
 const pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 const head = { x: -SPACING * SEGMENTS, y: window.innerHeight / 2, vx: 0, vy: 0 };
 const spine = createSpine(SEGMENTS, SPACING, head.x, head.y);
+const whiskers = createWhiskers(head.x, head.y);
 
 let lastTime = null;
 let frame = null;
@@ -33,6 +46,7 @@ function update(dt) {
   spine[0].x = head.x;
   spine[0].y = head.y;
   follow(spine, SPACING);
+  moveWhiskers(whiskers, headFrame(spine), 1);
 }
 
 function drawBody(outline) {
@@ -115,6 +129,7 @@ function draw() {
   drawRidge(outline);
   drawBody(outline);
   drawScales(outline);
+  drawHead(context, headFrame(spine), whiskers, COLORS, 1);
 }
 
 function tick(time) {
