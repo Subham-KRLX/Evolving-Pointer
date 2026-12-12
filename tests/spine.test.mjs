@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { createSpine, follow, steer } from "../src/spine.js";
+import { createSpine, follow, steer, wander } from "../src/spine.js";
 
 const FLIGHT = { maxSpeed: 900, acceleration: 3.2, slowRadius: 260, orbit: 420 };
 
@@ -49,4 +49,11 @@ test("steer gives the same path at 30 and 120 frames per second", () => {
   const slow = run(30);
   const fast = run(120);
   assert.ok(Math.hypot(slow.x - fast.x, slow.y - fast.y) < 40, "frame rate changed the path");
+});
+
+test("wander stays inside the view", () => {
+  for (let time = 0; time < 200; time += 0.37) {
+    const { x, y } = wander(time, 1200, 800);
+    assert.ok(x > 0 && x < 1200 && y > 0 && y < 800, `${x}, ${y} at ${time}`);
+  }
 });

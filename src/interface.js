@@ -4,6 +4,8 @@ const NUMERALS = ["I", "II", "III", "IV"];
 const INTRO_MS = 1400;
 
 const find = (name) => document.querySelector(`[data-${name}]`);
+const TOUCH = window.matchMedia("(pointer: coarse)").matches;
+const RESTING_HINT = TOUCH ? "Drag to lead it. Hold to breathe fire." : "Move to lead it. Hold to breathe fire.";
 
 export function createInterface() {
   const parts = {
@@ -20,8 +22,8 @@ export function createInterface() {
   const announce = document.querySelector(".announce");
   const cursor = document.querySelector(".cursor");
   const hint = find("hint");
-  const toggle = document.querySelector("[data-palette-toggle]");
   let shownStage = 0;
+  hint.textContent = RESTING_HINT;
 
   function showStage(index) {
     parts.number.textContent = NUMERALS[index];
@@ -36,7 +38,12 @@ export function createInterface() {
 
   return {
     /** Count up while the fonts load, then lift the curtain. */
-    async intro() {
+    async intro(skip) {
+      if (skip) {
+        await document.fonts.ready;
+        document.body.classList.remove("is-loading");
+        return;
+      }
       const started = performance.now();
       await new Promise((resolve) => {
         const step = (now) => {
@@ -67,25 +74,9 @@ export function createInterface() {
       parts.flown.textContent = travelled < 1000 ? `${Math.round(travelled)}px` : `${(travelled / 1000).toFixed(1)}k px`;
     },
 
-    /** Recolour the page; the button names the palette it switches to. */
-    showPalette(palette, next) {
-      const root = document.documentElement;
-      root.dataset.palette = palette.name;
-      root.style.setProperty("--background", palette.colors.paper);
-      root.style.setProperty("--text", palette.colors.text);
-      root.style.setProperty("--accent", palette.colors.accent);
-      document.querySelector('meta[name="theme-color"]').setAttribute("content", palette.colors.paper);
-      toggle.textContent = next.label;
-      toggle.setAttribute("aria-label", `Switch to ${next.label.toLowerCase()} colours`);
-    },
-
-    onPaletteToggle(choose) {
-      toggle.addEventListener("click", choose);
-    },
-
     setBreathing(breathing) {
       document.body.classList.toggle("is-breathing", breathing);
-      hint.textContent = breathing ? "Let go to stop." : "Move to lead it. Hold to breathe fire.";
+      hint.textContent = breathing ? "Let go to stop." : RESTING_HINT;
     },
 
     setStage(index) {

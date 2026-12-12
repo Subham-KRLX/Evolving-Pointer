@@ -98,32 +98,6 @@ p {
   align-items: flex-start;
 }
 
-.palette-toggle {
-  margin-top: 10px;
-  padding: 0 0 2px;
-  border: 0;
-  border-bottom: 1px solid var(--muted);
-  background: none;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  cursor: inherit;
-  pointer-events: auto;
-}
-
-.palette-toggle:hover,
-.palette-toggle:focus-visible {
-  border-color: var(--accent);
-  color: var(--accent);
-  outline: none;
-}
-
-[data-palette="night"] .grain {
-  mix-blend-mode: screen;
-  opacity: 0.04;
-}
-
 /* A red name seal, stamped like the signature on an ink painting. */
 .seal {
   display: grid;
@@ -141,6 +115,7 @@ p {
 .stage-meter {
   width: 180px;
   text-align: right;
+  white-space: nowrap;
 }
 
 .stage-name {
@@ -166,6 +141,7 @@ p {
 .readout {
   display: flex;
   gap: 20px;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
@@ -292,32 +268,6 @@ body.is-breathing .cursor {
   align-items: flex-start;
 }
 
-.palette-toggle {
-  margin-top: 10px;
-  padding: 0 0 2px;
-  border: 0;
-  border-bottom: 1px solid var(--muted);
-  background: none;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  cursor: inherit;
-  pointer-events: auto;
-}
-
-.palette-toggle:hover,
-.palette-toggle:focus-visible {
-  border-color: var(--accent);
-  color: var(--accent);
-  outline: none;
-}
-
-[data-palette="night"] .grain {
-  mix-blend-mode: screen;
-  opacity: 0.04;
-}
-
 /* A red name seal, stamped like the signature on an ink painting. */
 .seal {
   display: grid;
@@ -334,5 +284,36 @@ body.is-breathing .cursor {
 
 .stage-meter {
     width: 130px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grain {
+    animation: none;
+  }
+
+  .announce.is-showing {
+    animation-name: announce-fade;
+  }
+
+  .loader {
+    transition: opacity 0.4s;
+  }
+
+  body:not(.is-loading) .loader {
+    transform: none;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@keyframes announce-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  20%,
+  70% {
+    opacity: 1;
   }
 }

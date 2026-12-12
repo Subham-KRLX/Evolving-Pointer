@@ -43,3 +43,14 @@ export function steer(head, target, dt, { maxSpeed, acceleration, slowRadius, or
   head.x += head.vx * dt;
   head.y += head.vy * dt;
 }
+
+/**
+ * A slow figure-of-eight across the view, for the dragon to follow when
+ * nobody is leading it.
+ */
+export function wander(time, width, height) {
+  return {
+    x: width / 2 + Math.sin(time * 0.37) * width * 0.24,
+    y: height / 2 + Math.sin(time * 0.61) * Math.cos(time * 0.23) * height * 0.22,
+  };
+}

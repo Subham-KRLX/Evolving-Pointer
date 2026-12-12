@@ -6,14 +6,18 @@ import { createWhiskers, drawHead, headFrame, moveWhiskers, toScreen } from "./h
 import { paintPaper } from "./ink.js";
 import { createLegs, moveLegs } from "./legs.js";
 import { paintDragon, stain } from "./painter.js";
-import { nextPalette, paletteNamed } from "./palettes.js";
-import { createSpine, follow, steer } from "./spine.js";
+import { createSpine, follow, steer, wander } from "./spine.js";
 
 const SEGMENTS = 64;
 const SPACING = 9;
 const MAX_WIDTH = 26;
 const LEG_INDEXES = [12, 30];
-const FLIGHT = { maxSpeed: 900, acceleration: 3.2, slowRadius: 260, orbit: 420 };
+const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const FLIGHT = REDUCED_MOTION
+  ? { maxSpeed: 420, acceleration: 2, slowRadius: 260, orbit: 160 }
+  : { maxSpeed: 900, acceleration: 3.2, slowRadius: 260, orbit: 420 };
+// After this many seconds without input the dragon flies on its own.
+const IDLE_AFTER = 4;
 // A long pause between frames (a hidden tab, a slow phone) must not throw the dragon across the screen.
 const MAX_STEP = 1 / 20;
 // The ink trail dries in small steps; one big fade every so often avoids a grey film that never clears.
@@ -31,11 +35,21 @@ const head = { x: -SPACING * SEGMENTS, y: window.innerHeight / 2, vx: 0, vy: 0 }
 const spine = createSpine(SEGMENTS, SPACING, head.x, head.y);
 const whiskers = createWhiskers(head.x, head.y);
 const legs = createLegs(LEG_INDEXES);
-const dragon = { travelled: 0, growth: 0, time: 0, drying: 0, breathing: false };
+const dragon = { travelled: 0, growth: 0, time: 0, flap: 0, effort: 0, bank: 0, heading: 0, drying: 0, breathing: false, lastInput: -Infinity };
 const fire = createFire();
-const PALETTE_KEY = "evolving-pointer-palette";
-let palette = paletteNamed(localStorage.getItem(PALETTE_KEY));
-let colors = palette.colors;
+const colors = {
+  paper: "#ece4d2",
+  paperRGB: "236, 228, 210",
+  ink: "#16130f",
+  inkRGB: "22, 19, 15",
+  accent: "#b8321f",
+  accentRGB: "184, 50, 31",
+  blotch: "rgba(160, 128, 88, 0.07)",
+  fibreLight: "rgba(255, 255, 255, 0.22)",
+  fibreDark: "rgba(90, 70, 50, 0.07)",
+  edge: "rgba(70, 50, 30, 0.24)",
+  fire: ["#f2734a", "#d23f24", "#a32a18"],
+};
 
 // ?stage=drake starts the dragon at that stage, which helps when showing it to someone.
 const startStage = STAGES.find(({ name }) => name.toLowerCase() === new URLSearchParams(location.search).get("stage"));
@@ -65,14 +79,17 @@ function resize() {
 /** Everything that changes size as the dragon grows. */
 function proportions() {
   const growth = dragon.growth;
+  // A full-size dragon would fill a phone screen, so smaller screens get a smaller dragon.
+  const fit = Math.min(1, Math.max(0.6, Math.min(view.width, view.height) / 800));
   return {
     growth,
-    spacing: SPACING * (0.45 + 0.55 * growth),
-    width: MAX_WIDTH * (0.5 + 0.5 * growth),
-    headSize: 0.75 + 0.5 * growth,
-    reach: 34 * (0.6 + 0.4 * growth),
+    spacing: SPACING * (0.45 + 0.55 * growth) * fit,
+    width: MAX_WIDTH * (0.5 + 0.5 * growth) * fit,
+    headSize: (0.75 + 0.5 * growth) * fit,
+    reach: 34 * (0.6 + 0.4 * growth) * fit,
     legs: grownIn(growth, 0.22, 0.4),
     mane: grownIn(growth, 0.5, 0.85),
+    wings: grownIn(growth, 0.6, 0.9),
   };
 }
 
@@ -89,11 +106,23 @@ function dry(dt) {
 
 function update(dt) {
   const before = { x: head.x, y: head.y };
-  if (flying) steer(head, pointer, dt, FLIGHT);
+  const idle = dragon.time - dragon.lastInput > IDLE_AFTER;
+  if (flying) steer(head, idle ? wander(dragon.time, view.width, view.height) : pointer, dt, FLIGHT);
   dragon.travelled += Math.hypot(head.x - before.x, head.y - before.y);
   // Ease towards the target size, so a new stage grows in rather than popping.
   dragon.growth += (growthFor(dragon.travelled) - dragon.growth) * (1 - Math.exp(-dt * 1.5));
   dragon.time += dt;
+  // Wings beat harder and faster the faster the dragon flies, and it glides when slow.
+  const speed = Math.hypot(head.vx, head.vy);
+  const smooth = 1 - Math.exp(-dt * 3);
+  dragon.effort += (Math.min(1, speed / FLIGHT.maxSpeed) - dragon.effort) * smooth;
+  dragon.flap += dt * (1.4 + 5 * dragon.effort);
+  if (speed > 40) {
+    const heading = Math.atan2(head.vy, head.vx);
+    const turn = Math.atan2(Math.sin(heading - dragon.heading), Math.cos(heading - dragon.heading)) / dt;
+    dragon.heading = heading;
+    dragon.bank += (Math.max(-1, Math.min(1, turn / 2.5)) - dragon.bank) * smooth;
+  }
 
   const size = proportions();
   spine[0].x = head.x;
@@ -107,7 +136,7 @@ function update(dt) {
     const frame = headFrame(spine);
     const mouth = toScreen(frame, 44 * size.headSize, 0);
     const speed = Math.hypot(head.vx, head.vy);
-    breathe(fire, mouth.x, mouth.y, frame.angle, Math.ceil(220 * dt), 480 + speed * 0.6 + 240 * dragon.growth);
+    breathe(fire, mouth.x, mouth.y, frame.angle, Math.ceil(90 * dt), 300 + speed * 0.4 + 120 * dragon.growth);
   }
   burn(fire, dt);
 
@@ -121,9 +150,17 @@ function draw() {
   const outline = edges(spine, size.width);
   context.clearRect(0, 0, view.width, view.height);
   context.drawImage(wash, 0, 0, view.width, view.height);
-  paintDragon(context, { spine, outline, legs, colors, size, time: dragon.time });
+  paintDragon(context, {
+    spine,
+    outline,
+    legs,
+    colors,
+    size,
+    time: dragon.time,
+    wing: { phase: dragon.flap, effort: dragon.effort, bank: dragon.bank },
+  });
   drawHead(context, headFrame(spine), whiskers, colors, size.headSize, size.growth);
-  drawFire(context, fire, palette);
+  drawFire(context, fire, colors);
 }
 
 function tick(time) {
@@ -156,18 +193,9 @@ window.addEventListener("resize", resize);
 window.addEventListener("pointermove", (event) => {
   pointer.x = event.clientX;
   pointer.y = event.clientY;
+  dragon.lastInput = dragon.time;
   ui.moveCursor(event.clientX, event.clientY);
 });
-function usePalette(next) {
-  palette = next;
-  colors = next.colors;
-  localStorage.setItem(PALETTE_KEY, next.name);
-  // Ink from the other palette would look wrong on the new paper, so start a clean sheet.
-  washContext.clearRect(0, 0, view.width, view.height);
-  paintPaper(paper, view.width, view.height, view.ratio, colors);
-  ui.showPalette(next, nextPalette(next));
-}
-
 function setBreathing(breathing) {
   dragon.breathing = breathing;
   ui.setBreathing(breathing);
@@ -177,20 +205,16 @@ window.addEventListener("pointerdown", (event) => {
   if (event.target instanceof Element && event.target.closest("button")) return;
   pointer.x = event.clientX;
   pointer.y = event.clientY;
+  dragon.lastInput = dragon.time;
   setBreathing(true);
 });
 for (const type of ["pointerup", "pointercancel", "blur"]) window.addEventListener(type, () => setBreathing(false));
-window.addEventListener("keydown", (event) => {
-  if (event.key === "n" || event.key === "N") usePalette(nextPalette(palette));
-});
-ui.onPaletteToggle(() => usePalette(nextPalette(palette)));
 
 document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
 
 resize();
 ui.setStage(stageAt(dragon.travelled));
-ui.showPalette(palette, nextPalette(palette));
 start();
-ui.intro().then(() => {
+ui.intro(REDUCED_MOTION).then(() => {
   flying = true;
 });
