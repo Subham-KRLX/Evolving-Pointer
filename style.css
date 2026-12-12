@@ -1,16 +1,232 @@
+:root {
+  --ink: #0e0d0c;
+  --paper: #e9e1d0;
+  --muted: rgba(233, 225, 208, 0.45);
+  --accent: #ffb547;
+  --serif: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --edge: clamp(16px, 3vw, 40px);
+}
+
 html,
 body {
   height: 100%;
   margin: 0;
   overflow: hidden;
-  background: #0e0d0c;
+  background: var(--ink);
+  color: var(--paper);
+  font: 12px/1.5 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body {
+    cursor: none;
+  }
+}
+
+p {
+  margin: 0;
+}
+
+.muted {
+  color: var(--muted);
 }
 
 #stage {
   position: fixed;
   inset: 0;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
   touch-action: none;
+}
+
+/* The giant title sits behind the dragon, so the dragon flies across it. */
+.title {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 var(--edge);
+  font: 300 clamp(64px, 17vw, 280px) / 0.86 var(--serif);
+  letter-spacing: -0.04em;
+  text-transform: none;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(233, 225, 208, 0.16);
+  user-select: none;
+}
+
+.title-italic {
+  align-self: flex-end;
+  font-style: italic;
+}
+
+.meta {
+  position: fixed;
+  left: var(--edge);
+  right: var(--edge);
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  pointer-events: none;
+}
+
+.meta-top {
+  top: var(--edge);
+}
+
+.meta-bottom {
+  bottom: var(--edge);
+  align-items: flex-end;
+}
+
+.stage-meter {
+  width: 180px;
+  text-align: right;
+}
+
+.stage-name {
+  font: italic 300 28px/1.1 var(--serif);
+  letter-spacing: -0.01em;
+  text-transform: none;
+  margin: 2px 0 8px;
+}
+
+.bar {
+  height: 1px;
+  background: var(--muted);
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  transform-origin: left;
+}
+
+.readout {
+  display: flex;
+  gap: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A stage card sweeps in each time the dragon evolves. */
+.announce {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.announce-number {
+  color: var(--accent);
+}
+
+.announce-name {
+  font: italic 300 clamp(56px, 11vw, 180px) / 1 var(--serif);
+  letter-spacing: -0.03em;
+  text-transform: none;
+}
+
+.announce.is-showing {
+  animation: announce 2.4s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+}
+
+@keyframes announce {
+  0% {
+    opacity: 0;
+    transform: translateY(40px);
+    filter: blur(8px);
+  }
+  20%,
+  70% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-30px);
+    filter: blur(6px);
+  }
+}
+
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: var(--edge);
+  background: var(--ink);
+  transition: transform 1s cubic-bezier(0.8, 0, 0.1, 1);
+}
+
+.loader-count {
+  font: 300 clamp(80px, 20vw, 320px) / 0.8 var(--serif);
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+
+body:not(.is-loading) .loader {
+  transform: translateY(-100%);
+}
+
+.grain {
+  position: fixed;
+  inset: -50%;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0.09;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 0.8s steps(4) infinite;
+}
+
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-3%, 2%); }
+  50% { transform: translate(2%, -3%); }
+  75% { transform: translate(-2%, -1%); }
+}
+
+.cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border: 1px solid var(--paper);
+  border-radius: 50%;
+  pointer-events: none;
+  mix-blend-mode: difference;
+  transition: width 0.3s, height 0.3s, margin 0.3s;
+}
+
+@media not ((hover: hover) and (pointer: fine)) {
+  .cursor {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .readout span:not(:last-child) {
+    display: none;
+  }
+
+  .stage-meter {
+    width: 130px;
+  }
 }

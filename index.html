@@ -3,12 +3,51 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="A dragon drawn in code that follows your pointer.">
+    <meta name="description" content="A dragon drawn in code. It follows your pointer and grows the longer you lead it.">
     <title>Evolving Pointer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;1,9..144,300&family=JetBrains+Mono:wght@400&display=swap">
     <link rel="stylesheet" href="style.css">
     <script type="module" src="src/main.js"></script>
   </head>
-  <body>
-    <canvas id="stage" role="img" aria-label="A dragon that follows your pointer around the page"></canvas>
+  <body class="is-loading">
+    <div class="title" aria-hidden="true">
+      <span>Evolving</span>
+      <span class="title-italic">Pointer</span>
+    </div>
+
+    <canvas id="stage" role="img" aria-label="A dragon that follows your pointer and grows the longer you lead it"></canvas>
+
+    <header class="meta meta-top">
+      <p class="brand">Evolving Pointer<br><span class="muted">A dragon drawn in code</span></p>
+      <div class="stage-meter">
+        <p><span class="muted">Stage</span> <span data-stage-number>I</span><span class="muted"> / IV</span></p>
+        <p class="stage-name" data-stage-name>Hatchling</p>
+        <div class="bar"><span data-stage-progress></span></div>
+      </div>
+    </header>
+
+    <footer class="meta meta-bottom">
+      <p data-hint>Move to lead it. It grows as it flies.</p>
+      <p class="readout">
+        <span>x <span data-x>0000</span></span>
+        <span>y <span data-y>0000</span></span>
+        <span>flown <span data-flown>0</span></span>
+      </p>
+    </footer>
+
+    <div class="announce" aria-live="polite">
+      <span class="announce-number" data-announce-number></span>
+      <span class="announce-name" data-announce-name></span>
+    </div>
+
+    <div class="loader" aria-hidden="true">
+      <span class="loader-count" data-count>000</span>
+      <span class="muted">Hatching</span>
+    </div>
+
+    <div class="grain" aria-hidden="true"></div>
+    <div class="cursor" aria-hidden="true"></div>
   </body>
 </html>

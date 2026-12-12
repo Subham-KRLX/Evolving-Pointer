@@ -26,3 +26,10 @@ export function growthFor(distance) {
 export function grownIn(growth, from, to) {
   return Math.min(1, Math.max(0, (growth - from) / (to - from)));
 }
+
+/** How far through the current stage the dragon is, from 0 to 1. The last stage is always full. */
+export function stageProgress(distance) {
+  const index = stageAt(distance);
+  if (index === STAGES.length - 1) return 1;
+  return (distance - STAGES[index].at) / (STAGES[index + 1].at - STAGES[index].at);
+}

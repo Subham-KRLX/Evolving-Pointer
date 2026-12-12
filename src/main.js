@@ -1,5 +1,6 @@
 import { edges, mix } from "./body.js";
-import { STAGES, growthFor, grownIn } from "./evolution.js";
+import { STAGES, growthFor, grownIn, stageAt, stageProgress } from "./evolution.js";
+import { createInterface } from "./interface.js";
 import { createWhiskers, drawHead, headFrame, moveWhiskers } from "./head.js";
 import { createLegs, moveLegs } from "./legs.js";
 import { drawLegs, drawWings } from "./limbs.js";
@@ -25,7 +26,6 @@ const COLORS = {
   whisker: "#d9c7a3",
   limb: "#8a5a3c",
   membrane: "rgba(122, 46, 29, 0.55)",
-  background: "#0e0d0c",
 };
 
 const canvas = document.getElementById("stage");
@@ -45,6 +45,9 @@ if (startStage) {
   dragon.growth = growthFor(startStage.at);
 }
 
+
+const ui = createInterface();
+let flying = false;
 let lastTime = null;
 let frame = null;
 
@@ -72,7 +75,7 @@ function proportions() {
 
 function update(dt) {
   const before = { x: head.x, y: head.y };
-  steer(head, pointer, dt, FLIGHT);
+  if (flying) steer(head, pointer, dt, FLIGHT);
   dragon.travelled += Math.hypot(head.x - before.x, head.y - before.y);
   // Ease towards the target size, so a new stage grows in rather than popping.
   dragon.growth += (growthFor(dragon.travelled) - dragon.growth) * (1 - Math.exp(-dt * 1.5));
@@ -163,8 +166,7 @@ function drawRidge(outline) {
 
 function draw() {
   const size = proportions();
-  context.fillStyle = COLORS.background;
-  context.fillRect(0, 0, view.width, view.height);
+  context.clearRect(0, 0, view.width, view.height);
   const outline = edges(spine, size.width);
   drawLegs(context, legs, spine, outline, COLORS, size.reach, size.legs);
   drawWings(context, spine, outline, WING_INDEX, COLORS, size.width * 5.5 * size.wings, Math.sin(dragon.flap));
@@ -180,6 +182,13 @@ function tick(time) {
   lastTime = time;
   update(dt);
   draw();
+  ui.update({
+    x: head.x,
+    y: head.y,
+    travelled: dragon.travelled,
+    stage: stageAt(dragon.travelled),
+    progress: stageProgress(dragon.travelled),
+  });
 }
 
 function start() {
@@ -197,8 +206,13 @@ window.addEventListener("resize", resize);
 window.addEventListener("pointermove", (event) => {
   pointer.x = event.clientX;
   pointer.y = event.clientY;
+  ui.moveCursor(event.clientX, event.clientY);
 });
 document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
 
 resize();
+ui.setStage(stageAt(dragon.travelled));
 start();
+ui.intro().then(() => {
+  flying = true;
+});
