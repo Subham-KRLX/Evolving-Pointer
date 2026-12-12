@@ -1,7 +1,7 @@
 :root {
   --background: #ece4d2;
   --text: #16130f;
-  --muted: rgba(22, 19, 15, 0.5);
+  --muted: color-mix(in srgb, var(--text) 50%, transparent);
   --accent: #b8321f;
   --serif: "Fraunces", "Iowan Old Style", Georgia, serif;
   --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
@@ -63,7 +63,7 @@ p {
   letter-spacing: -0.04em;
   text-transform: none;
   color: transparent;
-  -webkit-text-stroke: 1px rgba(22, 19, 15, 0.13);
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--text) 13%, transparent);
   user-select: none;
 }
 
@@ -98,6 +98,32 @@ p {
   align-items: flex-start;
 }
 
+.palette-toggle {
+  margin-top: 10px;
+  padding: 0 0 2px;
+  border: 0;
+  border-bottom: 1px solid var(--muted);
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: inherit;
+  pointer-events: auto;
+}
+
+.palette-toggle:hover,
+.palette-toggle:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+  outline: none;
+}
+
+[data-palette="night"] .grain {
+  mix-blend-mode: screen;
+  opacity: 0.04;
+}
+
 /* A red name seal, stamped like the signature on an ink painting. */
 .seal {
   display: grid;
@@ -108,7 +134,7 @@ p {
   background: var(--accent);
   color: var(--background);
   font: 22px/1 "Hiragino Mincho ProN", "Songti SC", "Noto Serif CJK SC", serif;
-  box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 3px rgba(236, 228, 210, 0.55);
+  box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 3px color-mix(in srgb, var(--background) 55%, transparent);
   transform: rotate(-3deg);
 }
 
@@ -242,6 +268,13 @@ body:not(.is-loading) .loader {
   transition: width 0.3s, height 0.3s, margin 0.3s;
 }
 
+body.is-breathing .cursor {
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-color: var(--accent);
+}
+
 @media not ((hover: hover) and (pointer: fine)) {
   .cursor {
     display: none;
@@ -259,6 +292,32 @@ body:not(.is-loading) .loader {
   align-items: flex-start;
 }
 
+.palette-toggle {
+  margin-top: 10px;
+  padding: 0 0 2px;
+  border: 0;
+  border-bottom: 1px solid var(--muted);
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: inherit;
+  pointer-events: auto;
+}
+
+.palette-toggle:hover,
+.palette-toggle:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+  outline: none;
+}
+
+[data-palette="night"] .grain {
+  mix-blend-mode: screen;
+  opacity: 0.04;
+}
+
 /* A red name seal, stamped like the signature on an ink painting. */
 .seal {
   display: grid;
@@ -269,7 +328,7 @@ body:not(.is-loading) .loader {
   background: var(--accent);
   color: var(--background);
   font: 22px/1 "Hiragino Mincho ProN", "Songti SC", "Noto Serif CJK SC", serif;
-  box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 3px rgba(236, 228, 210, 0.55);
+  box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 3px color-mix(in srgb, var(--background) 55%, transparent);
   transform: rotate(-3deg);
 }
 
