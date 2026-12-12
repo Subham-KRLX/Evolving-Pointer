@@ -1,10 +1,18 @@
 import { edges, mix } from "./body.js";
+import { STAGES, growthFor, grownIn } from "./evolution.js";
 import { createWhiskers, drawHead, headFrame, moveWhiskers } from "./head.js";
+import { createLegs, moveLegs } from "./legs.js";
+import { drawLegs, drawWings } from "./limbs.js";
 import { createSpine, follow, steer } from "./spine.js";
 
 const SEGMENTS = 64;
 const SPACING = 9;
 const MAX_WIDTH = 22;
+const LEG_INDEXES = [12, 30];
+const WING_INDEX = 10;
+const FLIGHT = { maxSpeed: 900, acceleration: 3.2, slowRadius: 260, orbit: 420 };
+// A long pause between frames (a hidden tab, a slow phone) must not throw the dragon across the screen.
+const MAX_STEP = 1 / 20;
 const COLORS = {
   back: "#d9c7a3",
   tail: "#7a2e1d",
@@ -15,11 +23,10 @@ const COLORS = {
   eye: "#ffb547",
   pupil: "#140c05",
   whisker: "#d9c7a3",
+  limb: "#8a5a3c",
+  membrane: "rgba(122, 46, 29, 0.55)",
   background: "#0e0d0c",
 };
-const FLIGHT = { maxSpeed: 900, acceleration: 3.2, slowRadius: 260, orbit: 420 };
-// A long pause between frames (a hidden tab, a slow phone) must not throw the dragon across the screen.
-const MAX_STEP = 1 / 20;
 
 const canvas = document.getElementById("stage");
 const context = canvas.getContext("2d");
@@ -28,6 +35,15 @@ const pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 const head = { x: -SPACING * SEGMENTS, y: window.innerHeight / 2, vx: 0, vy: 0 };
 const spine = createSpine(SEGMENTS, SPACING, head.x, head.y);
 const whiskers = createWhiskers(head.x, head.y);
+const legs = createLegs(LEG_INDEXES);
+const dragon = { travelled: 0, growth: 0, flap: 0, time: 0 };
+
+// ?stage=drake starts the dragon at that stage, which helps when showing it to someone.
+const startStage = STAGES.find(({ name }) => name.toLowerCase() === new URLSearchParams(location.search).get("stage"));
+if (startStage) {
+  dragon.travelled = startStage.at;
+  dragon.growth = growthFor(startStage.at);
+}
 
 let lastTime = null;
 let frame = null;
@@ -41,12 +57,35 @@ function resize() {
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
 }
 
+/** Everything that changes size as the dragon grows. */
+function proportions() {
+  const growth = dragon.growth;
+  return {
+    spacing: SPACING * (0.45 + 0.55 * growth),
+    width: MAX_WIDTH * (0.5 + 0.5 * growth),
+    headSize: 0.75 + 0.55 * growth,
+    reach: 34 * (0.6 + 0.4 * growth),
+    legs: grownIn(growth, 0.22, 0.4),
+    wings: grownIn(growth, 0.55, 0.8),
+  };
+}
+
 function update(dt) {
+  const before = { x: head.x, y: head.y };
   steer(head, pointer, dt, FLIGHT);
+  dragon.travelled += Math.hypot(head.x - before.x, head.y - before.y);
+  // Ease towards the target size, so a new stage grows in rather than popping.
+  dragon.growth += (growthFor(dragon.travelled) - dragon.growth) * (1 - Math.exp(-dt * 1.5));
+  dragon.time += dt;
+  const speed = Math.hypot(head.vx, head.vy) / FLIGHT.maxSpeed;
+  dragon.flap += dt * (2.2 + 7 * speed);
+
+  const size = proportions();
   spine[0].x = head.x;
   spine[0].y = head.y;
-  follow(spine, SPACING);
-  moveWhiskers(whiskers, headFrame(spine), 1);
+  follow(spine, size.spacing);
+  moveWhiskers(whiskers, headFrame(spine), size.headSize);
+  moveLegs(legs, spine, edges(spine, size.width), dt, size.reach);
 }
 
 function drawBody(outline) {
@@ -123,13 +162,16 @@ function drawRidge(outline) {
 }
 
 function draw() {
+  const size = proportions();
   context.fillStyle = COLORS.background;
   context.fillRect(0, 0, view.width, view.height);
-  const outline = edges(spine, MAX_WIDTH);
+  const outline = edges(spine, size.width);
+  drawLegs(context, legs, spine, outline, COLORS, size.reach, size.legs);
+  drawWings(context, spine, outline, WING_INDEX, COLORS, size.width * 5.5 * size.wings, Math.sin(dragon.flap));
   drawRidge(outline);
   drawBody(outline);
   drawScales(outline);
-  drawHead(context, headFrame(spine), whiskers, COLORS, 1);
+  drawHead(context, headFrame(spine), whiskers, COLORS, size.headSize);
 }
 
 function tick(time) {
