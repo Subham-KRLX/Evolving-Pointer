@@ -1,6 +1,7 @@
+import { brush, fillShape, strokeOutline } from "./ink.js";
 import { follow } from "./spine.js";
 
-const WHISKER_LINKS = 14;
+const WHISKER_LINKS = 20;
 const WHISKER_SPACING = 5;
 
 /** The head's position and the direction it faces, taken from the first two spine points. */
@@ -32,33 +33,42 @@ export function moveWhiskers(whiskers, frame, size) {
   });
 }
 
-function drawWhiskers(context, whiskers, color, size) {
-  context.strokeStyle = color;
-  context.lineCap = "round";
+function paintWhiskers(context, whiskers, colors, size) {
+  context.fillStyle = colors.ink;
   for (const whisker of whiskers) {
-    for (let index = 1; index < whisker.length; index += 1) {
-      context.lineWidth = Math.max(0.4, 2.2 * size * (1 - index / whisker.length));
-      context.beginPath();
-      context.moveTo(whisker[index - 1].x, whisker[index - 1].y);
-      context.lineTo(whisker[index].x, whisker[index].y);
-      context.stroke();
+    fillShape(context, strokeOutline(whisker, (t) => 2 * size * Math.pow(1 - t, 1.3) + 0.25));
+  }
+}
+
+/** Antlers sweep back from the brow, each with one tine. Drawn in head space. */
+function paintAntlers(context, colors, growth) {
+  const reach = 0.6 + 0.4 * growth;
+  for (const side of [-1, 1]) {
+    const beam = [
+      { x: 6, y: side * 6 },
+      { x: -8 * reach, y: side * 17 * reach },
+      { x: -26 * reach, y: side * 24 * reach },
+      { x: -42 * reach, y: side * 22 * reach },
+    ];
+    brush(context, beam, 3.4, colors.ink);
+    brush(context, [{ x: -12 * reach, y: side * 19 * reach }, { x: -14 * reach, y: side * 28 * reach }, { x: -20 * reach, y: side * 36 * reach }], 2.4, colors.ink);
+  }
+}
+
+function paintCheeks(context, colors) {
+  for (const side of [-1, 1]) {
+    for (const [from, to, width] of [[4, -34, 3.2], [0, -26, 2.4]]) {
+      brush(
+        context,
+        [{ x: from, y: side * 10 }, { x: from - 12, y: side * 16 }, { x: to, y: side * (to === -34 ? 22 : 14) }],
+        width,
+        colors.ink
+      );
     }
   }
 }
 
-function drawHorns(context, colors) {
-  context.fillStyle = colors.horn;
-  for (const side of [-1, 1]) {
-    context.beginPath();
-    context.moveTo(12, side * 7);
-    context.quadraticCurveTo(-4, side * 30, -30, side * 30);
-    context.quadraticCurveTo(-10, side * 22, 2, side * 9);
-    context.closePath();
-    context.fill();
-  }
-}
-
-function drawSkull(context, colors) {
+function paintSkull(context, colors) {
   context.beginPath();
   context.moveTo(-8, -10);
   context.bezierCurveTo(2, -15, 16, -14, 22, -9);
@@ -67,50 +77,51 @@ function drawSkull(context, colors) {
   context.bezierCurveTo(38, 6, 30, 7, 22, 9);
   context.bezierCurveTo(16, 14, 2, 15, -8, 10);
   context.closePath();
-  context.fillStyle = colors.back;
+  context.fillStyle = colors.ink;
   context.fill();
-  // A darker brow line gives the skull a top and a snout.
-  context.strokeStyle = colors.shade;
-  context.lineWidth = 1.4;
+  // A pale brow and nostrils, left as unpainted paper.
+  context.strokeStyle = `rgba(${colors.paperRGB}, 0.55)`;
+  context.lineWidth = 1.2;
   context.beginPath();
-  context.moveTo(6, -9);
-  context.quadraticCurveTo(20, 0, 6, 9);
+  context.moveTo(4, -8);
+  context.quadraticCurveTo(17, 0, 4, 8);
   context.stroke();
-  context.fillStyle = colors.shade;
+  context.fillStyle = `rgba(${colors.paperRGB}, 0.75)`;
   for (const side of [-1, 1]) {
     context.beginPath();
-    context.ellipse(37, side * 2.6, 1.8, 0.9, side * 0.4, 0, Math.PI * 2);
+    context.ellipse(37, side * 2.6, 1.8, 0.8, side * 0.4, 0, Math.PI * 2);
     context.fill();
   }
 }
 
-function drawEyes(context, colors) {
+function paintEyes(context, colors) {
   for (const side of [-1, 1]) {
     context.save();
-    context.translate(14, side * 9.5);
-    context.shadowColor = colors.eye;
-    context.shadowBlur = 14;
-    context.fillStyle = colors.eye;
+    context.translate(15, side * 8.5);
+    context.rotate(side * 0.3);
+    context.fillStyle = colors.paper;
     context.beginPath();
-    context.ellipse(0, 0, 4.4, 2.6, side * 0.25, 0, Math.PI * 2);
+    context.moveTo(-4.5, 0);
+    context.quadraticCurveTo(0, -3.6, 4.5, 0);
+    context.quadraticCurveTo(0, 3.6, -4.5, 0);
     context.fill();
-    context.shadowBlur = 0;
-    context.fillStyle = colors.pupil;
+    context.fillStyle = colors.accent;
     context.beginPath();
-    context.ellipse(0.6, 0, 0.9, 2.2, 0, 0, Math.PI * 2);
+    context.arc(0.8, 0, 1.7, 0, Math.PI * 2);
     context.fill();
     context.restore();
   }
 }
 
-export function drawHead(context, frame, whiskers, colors, size) {
-  drawWhiskers(context, whiskers, colors.whisker, size);
+export function drawHead(context, frame, whiskers, colors, size, growth) {
+  paintWhiskers(context, whiskers, colors, size);
   context.save();
   context.translate(frame.x, frame.y);
   context.rotate(frame.angle);
   context.scale(size, size);
-  drawHorns(context, colors);
-  drawSkull(context, colors);
-  drawEyes(context, colors);
+  paintAntlers(context, colors, growth);
+  paintCheeks(context, colors);
+  paintSkull(context, colors);
+  paintEyes(context, colors);
   context.restore();
 }

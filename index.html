@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="A dragon drawn in code. It follows your pointer and grows the longer you lead it.">
+    <meta name="theme-color" content="#ece4d2">
+    <meta name="description" content="An ink dragon painted in code. It follows your pointer, grows the longer you lead it and leaves its trail on the paper.">
     <title>Evolving Pointer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,15 +13,20 @@
     <script type="module" src="src/main.js"></script>
   </head>
   <body class="is-loading">
+    <canvas id="paper" aria-hidden="true"></canvas>
+
     <div class="title" aria-hidden="true">
       <span>Evolving</span>
       <span class="title-italic">Pointer</span>
     </div>
 
-    <canvas id="stage" role="img" aria-label="A dragon that follows your pointer and grows the longer you lead it"></canvas>
+    <canvas id="stage" role="img" aria-label="An ink dragon that follows your pointer and grows the longer you lead it"></canvas>
 
     <header class="meta meta-top">
-      <p class="brand">Evolving Pointer<br><span class="muted">A dragon drawn in code</span></p>
+      <div class="brand">
+        <span class="seal" aria-hidden="true">龍</span>
+        <p>Evolving Pointer<br><span class="muted">An ink dragon, painted in code</span></p>
+      </div>
       <div class="stage-meter">
         <p><span class="muted">Stage</span> <span data-stage-number>I</span><span class="muted"> / IV</span></p>
         <p class="stage-name" data-stage-name>Hatchling</p>
@@ -44,7 +50,7 @@
 
     <div class="loader" aria-hidden="true">
       <span class="loader-count" data-count>000</span>
-      <span class="muted">Hatching</span>
+      <span class="muted">Grinding the ink</span>
     </div>
 
     <div class="grain" aria-hidden="true"></div>
